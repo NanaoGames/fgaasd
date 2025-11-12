@@ -1,0 +1,146 @@
+--// Services
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+
+local LocalPlayer = Players.LocalPlayer
+
+--// Fungsi ambil karakter
+local function getCharacter()
+	local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+	repeat task.wait() until char:FindFirstChild("HumanoidRootPart")
+	return char
+end
+
+--// Auto Jump realistis
+local function forceJump(char)
+	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	for i = 1, 3 do
+		pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
+		hum.Jump = true
+		task.wait(0.06)
+	end
+end
+
+--// Teleport + Notif
+local function teleportTo(pos, name)
+	local char = getCharacter()
+	if not char then return end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	hrp.CFrame = CFrame.new(pos)
+	task.wait(0.05)
+	forceJump(char)
+
+	pcall(function()
+		StarterGui:SetCore("SendNotification", {
+			Title = "Teleport",
+			Text = "Berhasil ke " .. name,
+			Duration = 2
+		})
+		local sfx = Instance.new("Sound")
+		sfx.SoundId = "rbxassetid://9118823107"
+		sfx.Volume = 3
+		sfx.Parent = SoundService
+		sfx:Play()
+		Debris:AddItem(sfx, 3)
+	end)
+end
+
+--// Koordinat CP
+local cpCoords = {
+	Vector3.new(-52, 49, 414),
+	Vector3.new(295, 88, 422),
+	Vector3.new(458, 94, 272),
+	Vector3.new(706, 104, -122),
+	Vector3.new(940, 193, -385),
+	Vector3.new(1144, 195, -504),
+	Vector3.new(1541, 200, -826),
+	Vector3.new(1640, 293, -712),
+	Vector3.new(1831, 297, -454),
+	Vector3.new(2010, 334, -287),
+	Vector3.new(2388, 337, -650),
+	Vector3.new(2732, 372, -993),
+	Vector3.new(3212, 405, -1319)
+}
+
+local summit = Vector3.new(3737, 504, -1948)
+local basecamp = Vector3.new(-44, 26, 8)
+
+--// GUI
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+	Name = ">< NANAOGAMES ┃ Gunung Salvatore",
+	LoadingTitle = "Gunung Salvatore",
+	LoadingSubtitle = "by Nanao Games",
+	KeySystem = false
+})
+
+local MainTab = Window:CreateTab("Teleport Manual")
+local AutoTab = Window:CreateTab("Auto Summit")
+local NotesTab = Window:CreateTab("Notes")
+
+-- Manual Teleport
+for i, pos in ipairs(cpCoords) do
+	MainTab:CreateButton({
+		Name = "Teleport ke CP" .. i,
+		Callback = function()
+			teleportTo(pos, "CP" .. i)
+		end
+	})
+end
+
+MainTab:CreateButton({
+	Name = "Teleport ke Summit",
+	Callback = function()
+		teleportTo(summit, "Summit")
+	end
+})
+
+MainTab:CreateButton({
+	Name = "Teleport ke Basecamp",
+	Callback = function()
+		teleportTo(basecamp, "Basecamp")
+	end
+})
+
+--// AUTO: CP1–13 → Summit → Basecamp
+local autoActive = false
+AutoTab:CreateToggle({
+	Name = "Auto Summit",
+	CurrentValue = false,
+	Flag = "AutoSalvatore",
+	Callback = function(v)
+		autoActive = v
+		task.spawn(function()
+			while autoActive do
+				for i, pos in ipairs(cpCoords) do
+					if not autoActive then break end
+					teleportTo(pos, "CP" .. i)
+					task.wait(2) -- Delay antar CP
+				end
+				if not autoActive then break end
+				teleportTo(summit, "Summit")
+				task.wait(2) -- Delay ke summit
+				if not autoActive then break end
+				teleportTo(basecamp, "Basecamp")
+				task.wait(2) -- Delay ke basecamp
+			end
+		end)
+	end
+})
+
+-- NOTE (tidak diubah)
+NotesTab:CreateParagraph({
+	Title = "Catatan 📜",
+	Content = "Beli AutoWalk ke Nanao Games 😎"
+})
+
+-- GUI tampil paling depan
+local gui = game:GetService("CoreGui"):FindFirstChild("Rayfield")
+if gui then gui.DisplayOrder = 9999 end
